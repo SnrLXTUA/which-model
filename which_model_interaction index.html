@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Which model are you even using?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --coral: #D85A30;
+    --coral-light: #F0997B;
+    --coral-pale: #FAECE7;
+    --teal: #1D9E75;
+    --teal-light: #9FE1CB;
+    --teal-pale: #E1F5EE;
+    --red-pale: #FCEBEB;
+    --red-mid: #F09595;
+    --ink: #1a1814;
+    --ink-mid: #3d3b36;
+    --ink-muted: #7a7870;
+    --cream: #FAF8F4;
+    --cream-mid: #F0EDE6;
+    --border: #E0DDD6;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--ink);
+    color: var(--cream);
+    overflow-x: hidden;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 640px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .progress-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 2.5rem;
+  }
+
+  .pip {
+    height: 2px;
+    flex: 1;
+    background: rgba(255,255,255,0.12);
+    border-radius: 2px;
+    transition: background 0.4s;
+  }
+
+  .pip.done { background: var(--coral); }
+  .pip.active { background: rgba(255,255,255,0.4); }
+
+  .source-tag {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--coral-light);
+    margin-bottom: 1rem;
+  }
+
+  .quote {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 4vw, 30px);
+    line-height: 1.4;
+    color: var(--cream);
+    margin-bottom: 1.5rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--coral);
+  }
+
+  .task {
+    font-size: 15px;
+    line-height: 1.7;
+    color: rgba(250,248,244,0.65);
+    margin-bottom: 2rem;
+    font-weight: 300;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .choice {
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--cream);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    line-height: 1.45;
+  }
+
+  .choice:hover:not(:disabled) {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.25);
+    transform: translateX(3px);
+  }
+
+  .choice:disabled { cursor: default; }
+
+  .choice.correct {
+    background: rgba(29,158,117,0.15);
+    border: 1.5px solid var(--teal);
+    color: var(--teal-light);
+  }
+
+  .choice.wrong {
+    background: rgba(226,75,74,0.12);
+    border: 1.5px solid #E24B4A;
+    color: #F09595;
+  }
+
+  .choice.neutral:disabled {
+    opacity: 0.35;
+  }
+
+  .feedback {
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .feedback.correct {
+    background: rgba(29,158,117,0.1);
+    border: 0.5px solid rgba(29,158,117,0.4);
+  }
+
+  .feedback.wrong {
+    background: rgba(226,75,74,0.08);
+    border: 0.5px solid rgba(226,75,74,0.3);
+  }
+
+  .bloom-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+
+  .feedback.correct .bloom-tag {
+    background: rgba(29,158,117,0.2);
+    color: var(--teal-light);
+  }
+
+  .feedback.wrong .bloom-tag {
+    background: rgba(216,90,48,0.2);
+    color: var(--coral-light);
+  }
+
+  .feedback-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .feedback.correct .feedback-title { color: var(--teal-light); }
+  .feedback.wrong .feedback-title { color: var(--coral-light); }
+
+  .feedback-body {
+    font-size: 13px;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .feedback.correct .feedback-body { color: rgba(159,225,203,0.85); }
+  .feedback.wrong .feedback-body { color: rgba(240,153,123,0.85); }
+
+  .next-btn {
+    display: none;
+    background: transparent;
+    border: 0.5px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--cream);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .next-btn:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,255,255,0.35);
+  }
+
+  .result {
+    display: none;
+    text-align: center;
+    animation: fadeUp 0.4s ease both;
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .score-label {
+    font-size: 14px;
+    font-weight: 300;
+    color: rgba(250,248,244,0.5);
+    margin-bottom: 2.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .bloom-summary {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .bloom-row {
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+
+  .bloom-row-level {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--coral-light);
+    margin-bottom: 3px;
+  }
+
+  .bloom-row-model {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .bloom-row-desc {
+    font-size: 12px;
+    font-weight: 300;
+    color: rgba(250,248,244,0.5);
+    line-height: 1.55;
+  }
+
+  .restart-btn {
+    background: transparent;
+    border: 0.5px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--cream);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .restart-btn:hover { background: rgba(255,255,255,0.06); }
+
+  .byline {
+    margin-top: 2.5rem;
+    font-size: 11px;
+    font-weight: 300;
+    color: rgba(250,248,244,0.25);
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .byline a {
+    color: rgba(216,90,48,0.6);
+    text-decoration: none;
+  }
+
+  .byline a:hover { color: var(--coral-light); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card" id="quiz">
+    <div class="progress-bar" id="progress"></div>
+    <div class="source-tag" id="source"></div>
+    <blockquote class="quote" id="quote"></blockquote>
+    <p class="task" id="task"></p>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback">
+      <div class="bloom-tag" id="fb-bloom"></div>
+      <div class="feedback-title" id="fb-title"></div>
+      <div class="feedback-body" id="fb-body"></div>
+    </div>
+    <button class="next-btn" id="next-btn"></button>
+  </div>
+
+  <div class="result" id="result">
+    <div class="score-num" id="score-num"></div>
+    <div class="score-label" id="score-label"></div>
+    <div class="bloom-summary" id="bloom-summary"></div>
+    <button class="restart-btn" onclick="restart()">Try again</button>
+  </div>
+
+  <p class="byline">Designed by <a href="https://www.linkedin.com/in/elizabethgeorgiades/" target="_blank">Elizabeth Georgiades</a> &mdash; Senior Learning Experience Designer</p>
+</div>
+
+<script>
+const scenarios = [
+  {
+    source: "Taylor Swift — every era",
+    line: "It\u2019s me, hi, I\u2019m the problem, it\u2019s me.",
+    task: "You need to know what year Taylor Swift was born. You are asking completely sincerely and will not be judged for not knowing.",
+    options: ["Fast model \u2014 quick answer, low reasoning", "Everyday model \u2014 connected reasoning, most tasks", "Deep model \u2014 sustained thinking, high stakes"],
+    correct: 0,
+    bloom: "Bloom\u2019s level: Remember",
+    correctTitle: "Correct. We don\u2019t talk about this.",
+    correctBody: "This is pure recall \u2014 one fact, one answer. The fast model returns it instantly. Calibration starts with knowing when small is exactly right.",
+    wrongTitle: "More power than you need.",
+    wrongBody: "This is Remember on Bloom\u2019s \u2014 the simplest cognitive task. The fast model has it. Using the deep model for this is like scheduling a meeting to decide where to go for lunch. Save the big thinking for problems that are actually big."
+  },
+  {
+    source: "Friends \u2014 The One With the Cop",
+    line: "PIVOT! PIVOT! PIIIIVOT!",
+    task: "Your team has just been told the entire project is changing direction mid-delivery. You need to rewrite the project brief, realign the stakeholders, and communicate the change clearly \u2014 by Thursday.",
+    options: ["Fast model \u2014 quick answer, low reasoning", "Everyday model \u2014 connected reasoning, most tasks", "Deep model \u2014 sustained thinking, high stakes"],
+    correct: 1,
+    bloom: "Bloom\u2019s level: Apply \u00b7 Analyse",
+    correctTitle: "Yes. This is your daily driver.",
+    correctBody: "Rewriting a brief, realigning stakeholders, communicating change under deadline \u2014 this is Apply/Analyse on Bloom\u2019s. The everyday model is built for exactly this. It will not, however, help you move the sofa.",
+    wrongTitle: "You needed the everyday model.",
+    wrongBody: "This is Apply/Analyse on Bloom\u2019s \u2014 structured professional work under pressure. The everyday model handles it well. The fast model might miss the nuance; the deep model will produce something exceptional but Thursday will have come and gone."
+  },
+  {
+    source: "Wall Street, 1987",
+    line: "Greed, for lack of a better word, is good.",
+    task: "Your company is considering a strategy that would significantly increase profit but requires making 15% of the workforce redundant. You\u2019ve been asked to evaluate the proposal and argue a position.",
+    options: ["Fast model \u2014 quick answer, low reasoning", "Everyday model \u2014 connected reasoning, most tasks", "Deep model \u2014 sustained thinking, high stakes"],
+    correct: 2,
+    bloom: "Bloom\u2019s level: Evaluate",
+    correctTitle: "Correct. And this is where your judgment matters most.",
+    correctBody: "The deep model is your thinking partner here. But it can argue Gekko\u2019s side just as fluently as it argues against him. You decide which argument to make. That\u2019s not a bug. That\u2019s the point.",
+    wrongTitle: "This needed your deepest model.",
+    wrongBody: "Ethical evaluation of a high-stakes proposal with competing values is Bloom\u2019s at its highest: Evaluate. The deep model earns its place here. It can argue both sides with equal fluency. Your judgment about which position to hold is irreplaceable."
+  },
+  {
+    source: "Nine to Five, 1980",
+    line: "I\u2019m no fool. I\u2019ve killed the boss \u2014 you think they\u2019re not going to fire me for a thing like that?",
+    task: "Your workplace has a structural problem that keeps creating the same issues regardless of who\u2019s in each role. You\u2019ve been asked to design a new team model from scratch \u2014 one that doesn\u2019t just reshuffle the same dysfunction.",
+    options: ["Fast model \u2014 quick answer, low reasoning", "Everyday model \u2014 connected reasoning, most tasks", "Deep model \u2014 sustained thinking, high stakes"],
+    correct: 2,
+    bloom: "Bloom\u2019s level: Create",
+    correctTitle: "Yes. Original construction needs your deepest model.",
+    correctBody: "Designing something genuinely new \u2014 a team model that breaks a structural pattern rather than repeating it \u2014 is Create on Bloom\u2019s. The highest level. No template, no known answer. Dolly, Lily, and Jane would approve.",
+    wrongTitle: "This one needed more depth.",
+    wrongBody: "Designing a new organisational model from scratch is Create on Bloom\u2019s \u2014 the top of the taxonomy. The deep model is built for this. The everyday model will give you something competent; the deep model will think with you about the underlying structure. That\u2019s the difference."
+  },
+  {
+    source: "The Godfather, 1972",
+    line: "It\u2019s not personal, Sonny. It\u2019s strictly business.",
+    task: "You\u2019ve been offered a significant promotion that would require you to move cities, leave your current team mid-project, and fundamentally change the kind of work you do. You need to decide \u2014 and you\u2019re genuinely torn.",
+    options: ["Fast model \u2014 quick answer, low reasoning", "Everyday model \u2014 connected reasoning, most tasks", "Deep model \u2014 sustained thinking, high stakes"],
+    correct: 2,
+    bloom: "Bloom\u2019s level: Evaluate \u00b7 Create",
+    correctTitle: "Correct. And unlike Michael, you get to choose who you become.",
+    correctBody: "Weighing a decision that is simultaneously professional and deeply personal \u2014 with competing loyalties and no right answer \u2014 is Evaluate/Create on Bloom\u2019s. Use the deep model. Then decide for yourself. It\u2019s always personal.",
+    wrongTitle: "This one needed your deepest model.",
+    wrongBody: "A decision involving loyalty, identity, and an uncertain future sits at the very top of Bloom\u2019s: Evaluate and Create. The deep model will lay out both sides with equal clarity. You\u2019re the one who has to live with the choice. Unlike Michael, you can still walk away."
+  }
+];
+
+const scoreLabels = [
+  "Keep going \u2014 calibration is a learnable skill.",
+  "You\u2019re starting to see the pattern.",
+  "Getting there \u2014 your instincts are closer than you think.",
+  "Solid \u2014 you\u2019re thinking like a designer.",
+  "Strong \u2014 you understand the cognitive contract.",
+  "You could teach this. Actually, you should."
+];
+
+const bloomRows = [
+  { level: "Remember \u00b7 Understand", model: "Fast model", desc: "Known answers, simple lookups. The solution is already out there \u2014 you just need it quickly." },
+  { level: "Apply \u00b7 Analyse", model: "Everyday model", desc: "Real work under real pressure. Connected reasoning, synthesis, Thursday deadlines. Your default for most tasks." },
+  { level: "Evaluate \u00b7 Create", model: "Deep model", desc: "Competing values, original construction, decisions you have to live with. Stay in the driver\u2019s seat \u2014 your judgment is the point." }
+];
+
+let current = 0, score = 0, answered = false;
+
+function buildProgress() {
+  const p = document.getElementById('progress');
+  p.innerHTML = '';
+  scenarios.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'pip' + (i < current ? ' done' : i === current ? ' active' : '');
+    p.appendChild(d);
+  });
+}
+
+function loadQuestion() {
+  answered = false;
+  const s = scenarios[current];
+  document.getElementById('source').textContent = s.source;
+  document.getElementById('quote').textContent = '\u201c' + s.line + '\u201d';
+  document.getElementById('task').textContent = s.task;
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+  const nb = document.getElementById('next-btn');
+  nb.style.display = 'none';
+  const choices = document.getElementById('choices');
+  choices.innerHTML = '';
+  s.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt;
+    btn.onclick = () => answer(i);
+    choices.appendChild(btn);
+  });
+  buildProgress();
+  document.getElementById('quiz').style.animation = 'none';
+  void document.getElementById('quiz').offsetWidth;
+  document.getElementById('quiz').style.animation = 'fadeUp 0.4s ease both';
+}
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const s = scenarios[current];
+  const btns = document.querySelectorAll('.choice');
+  const isCorrect = idx === s.correct;
+  if (isCorrect) score++;
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx && isCorrect) b.className = 'choice correct';
+    else if (i === idx) b.className = 'choice wrong';
+    else if (i === s.correct) b.className = 'choice correct';
+    else b.className = 'choice neutral';
+  });
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + (isCorrect ? 'correct' : 'wrong');
+  document.getElementById('fb-bloom').textContent = s.bloom;
+  document.getElementById('fb-title').textContent = isCorrect ? s.correctTitle : s.wrongTitle;
+  document.getElementById('fb-body').textContent = isCorrect ? s.correctBody : s.wrongBody;
+  fb.style.display = 'block';
+  const nb = document.getElementById('next-btn');
+  nb.style.display = 'inline-block';
+  nb.textContent = current < scenarios.length - 1 ? 'Next \u2192' : 'See results \u2192';
+}
+
+document.getElementById('next-btn').onclick = () => {
+  current++;
+  if (current >= scenarios.length) showResult();
+  else loadQuestion();
+};
+
+function showResult() {
+  document.getElementById('quiz').style.display = 'none';
+  const r = document.getElementById('result');
+  r.style.display = 'block';
+  document.getElementById('score-num').textContent = score + '/5';
+  document.getElementById('score-label').textContent = scoreLabels[Math.min(score, 5)];
+  const summary = document.getElementById('bloom-summary');
+  summary.innerHTML = '';
+  bloomRows.forEach(b => {
+    const d = document.createElement('div');
+    d.className = 'bloom-row';
+    d.innerHTML = '<div class="bloom-row-level">' + b.level + '</div><div class="bloom-row-model">' + b.model + '</div><div class="bloom-row-desc">' + b.desc + '</div>';
+    summary.appendChild(d);
+  });
+}
+
+function restart() {
+  current = 0; score = 0;
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  loadQuestion();
+}
+
+loadQuestion();
+</script>
+</body>
+</html>
